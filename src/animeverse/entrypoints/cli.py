@@ -3,6 +3,7 @@
     animeverse migrate           bring the database schema up to date (run it first)
     animeverse import            import every configured franchise from AniList
     animeverse serve [--open]    the web UI and REST API at http://localhost:8000 (this computer only)
+    animeverse mcp               the MCP server for AI agents, over stdio (started by the MCP client)
 
 This is the only module that chooses concrete implementations: AniList as
 the data source, PostgreSQL as the store. Swapping either one (another API,
@@ -10,7 +11,7 @@ a database in the cloud) means changing the wiring here, not the use cases.
 
 Exit codes: 0 = success, 1 = at least one franchise failed,
 2 = could not start (missing settings or contract file, database unreachable, port busy).
-`migrate` returns 0 or 2.
+`migrate` returns 0 or 2; `mcp` returns 0 when the client closes it, or 2.
 """
 
 import argparse
@@ -34,6 +35,7 @@ from animeverse.config.settings import (
 )
 from animeverse.entrypoints.api.app import create_app
 from animeverse.entrypoints.api.server import DEFAULT_PORT, serve
+from animeverse.entrypoints.mcp.server import create_server
 from animeverse.entrypoints.report import format_report
 from animeverse.infrastructure.anilist.client import AniListClient
 from animeverse.infrastructure.anilist.source import AniListSource
@@ -58,6 +60,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     serve_parser = commands.add_parser("serve", help="the web UI and REST API, on this computer only")
     serve_parser.add_argument("--port", type=int, default=DEFAULT_PORT, help=f"port to use (default {DEFAULT_PORT})")
     serve_parser.add_argument("--open", action="store_true", help="open it in your default browser")
+    commands.add_parser("mcp", help="the MCP server for AI agents, over stdio (an MCP client starts it)")
     args = parser.parse_args(argv)
 
     logging.basicConfig(format="%(asctime)s %(levelname)-7s %(name)s: %(message)s")
@@ -72,6 +75,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return run_migrate(settings)
     if args.command == "import":
         return run_import(settings)
+    if args.command == "mcp":
+        return run_mcp(settings)
     return run_serve(settings, port=args.port, open_browser=args.open)
 
 
@@ -109,6 +114,23 @@ def run_serve(settings: DatabaseSettings, port: int, open_browser: bool) -> int:
     watchlist = ManageWatchlist(query, PostgresWatchlistStore(open_connection))
     app = create_app(BrowseCatalog(query), watchlist, contract, web_dist=web_dist)
     return serve(app, port=port, open_browser=open_browser, has_ui=web_dist is not None)
+
+
+def run_mcp(settings: DatabaseSettings) -> int:
+    """Wire the MCP server to PostgreSQL and serve it over stdin/stdout.
+
+    stdout carries the protocol, so nothing else may print there: logs go to
+    stderr (logging's default). Like `serve`, the database is not checked
+    here: while it is down, every tool answers with an error saying so.
+    """
+
+    def open_connection() -> psycopg.Connection:
+        return connect(settings)
+
+    query = PostgresCatalogQuery(open_connection)
+    watchlist = ManageWatchlist(query, PostgresWatchlistStore(open_connection))
+    create_server(BrowseCatalog(query), watchlist).run()
+    return EXIT_OK
 
 
 def run_import(settings: DatabaseSettings) -> int:

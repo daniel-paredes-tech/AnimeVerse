@@ -17,6 +17,7 @@ dependencies = [
     "sqlalchemy==2.1.9",      # required by Alembic; the application itself writes plain SQL
     "fastapi==0.165.0",       # the REST API (ADR 0009); brings Starlette and Pydantic
     "uvicorn==0.54.0",        # the server that runs the API
+    "mcp==2.3.0",             # the MCP server for AI agents (ADR 0014); the official Python SDK
 ]
 
 [project.optional-dependencies]
@@ -85,15 +86,20 @@ layers = [
 name = "Domain and application never import drivers, HTTP clients or frameworks"
 type = "forbidden"
 source_modules = ["animeverse.domain", "animeverse.application"]
-forbidden_modules = ["psycopg", "httpx", "dotenv", "sqlalchemy", "alembic", "fastapi", "starlette", "pydantic", "uvicorn"]
+forbidden_modules = ["psycopg", "httpx", "dotenv", "sqlalchemy", "alembic", "fastapi", "starlette", "pydantic", "uvicorn", "mcp", "mcp_types"]
 
 [[tool.importlinter.contracts]]
-name = "Only the entrypoints know the web framework"
+name = "Only the entrypoints know the web and MCP frameworks"
 type = "forbidden"
 source_modules = ["animeverse.infrastructure", "animeverse.config"]
-forbidden_modules = ["fastapi", "starlette", "uvicorn"]
+forbidden_modules = ["fastapi", "starlette", "uvicorn", "mcp", "mcp_types"]
 
 [[tool.importlinter.contracts]]
 name = "Adapters are independent of each other"
 type = "independence"
 modules = ["animeverse.infrastructure.anilist", "animeverse.infrastructure.postgres"]
+
+[[tool.importlinter.contracts]]
+name = "Entrypoints are independent of each other (only cli.py, the composition root, knows them all)"
+type = "independence"
+modules = ["animeverse.entrypoints.api", "animeverse.entrypoints.mcp"]
