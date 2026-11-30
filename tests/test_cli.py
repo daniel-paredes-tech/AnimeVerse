@@ -3,6 +3,7 @@
 import dataclasses
 
 import pytest
+from mcp.server.mcpserver import MCPServer
 
 from animeverse.config.settings import ConfigError
 from animeverse.entrypoints import cli
@@ -23,6 +24,14 @@ def test_unreachable_database_gives_exit_code_2(test_db_settings, caplog):
 
     assert cli.run_import(unreachable) == 2
     assert "Cannot connect to the database" in caplog.text
+
+
+def test_mcp_wires_the_server_to_the_database_and_runs_it(test_db_settings, monkeypatch):
+    ran = []
+    monkeypatch.setattr(MCPServer, "run", lambda self: ran.append(self.name))
+
+    assert cli.run_mcp(test_db_settings) == 0
+    assert ran == ["animeverse"]
 
 
 def test_a_command_is_required():

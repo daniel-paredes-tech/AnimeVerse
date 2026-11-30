@@ -122,6 +122,39 @@ same fields; a 400 or 422 lists each invalid field with a stable `code`.
 npx @redocly/cli lint openapi.yaml    # lint the contract (needs Node.js)
 ```
 
+### The MCP server (for AI agents)
+
+`animeverse mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server: AI chat
+apps and coding agents that support MCP can search the catalogue and manage the watchlist from a
+chat ("something like Naruto, short and well rated", "what am I watching?"). It uses the same use
+cases as the API, so the same rules apply ([ADR 0014](docs/adr/0014-mcp-server-for-ai-agents.md)).
+
+| Tool | What it does |
+|---|---|
+| `list_franchises` | Every franchise with its number of anime |
+| `search_anime` | Filters (text, franchise by name, format, status, years, score, watchlist), sort and pages |
+| `get_anime` | One anime in full: synopsis, dates, franchises, your watchlist entry |
+| `get_watchlist` | Your whole watchlist, optionally by status |
+| `save_watchlist_entry` / `remove_watchlist_entry` | Change your watchlist (marked as changing data, so the client asks you first) |
+
+It speaks MCP over stdin/stdout: the client starts it, and nothing listens on the network. The
+database must be running. Add it to your MCP client's configuration (the `mcpServers` section of
+its JSON settings), with the absolute path of your clone:
+
+```json
+{
+  "mcpServers": {
+    "animeverse": {
+      "command": "/bin/sh",
+      "args": ["-c", "cd /path/to/AnimeVerse && exec .venv/bin/animeverse mcp"]
+    }
+  }
+}
+```
+
+The `cd` matters: the settings are read from the `.env` file in the current folder, and not
+every client lets you set the folder it starts the server in.
+
 ### Tests and checks
 
 ```bash
@@ -175,8 +208,8 @@ A hexagonal architecture (ports and adapters): four layers, and dependencies onl
 
 ```
 entrypoints ──► infrastructure ──► application ──► domain
- (CLI, API)      (AniList,          (use cases,      (models,
-                  PostgreSQL)        ports)           rules)
+ (CLI, API,      (AniList,          (use cases,      (models,
+  MCP)            PostgreSQL)        ports)           rules)
 ```
 
 ```
@@ -192,6 +225,7 @@ src/animeverse/
   config/           settings.py (environment variables) · franchises.py (what to import)
   entrypoints/      cli.py (the `animeverse` command; the only place that picks adapters)
                     api/ (the REST API: routes, schemas, Problem Details, local-only security; serves web/dist)
+                    mcp/ (the MCP server for AI agents: tools over the same use cases)
 web/                the web UI (React + TypeScript), built from openapi.yaml
 ```
 
