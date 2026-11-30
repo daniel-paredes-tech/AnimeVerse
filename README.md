@@ -155,6 +155,29 @@ its JSON settings), with the absolute path of your clone:
 The `cd` matters: the settings are read from the `.env` file in the current folder, and not
 every client lets you set the folder it starts the server in.
 
+### Telemetry (OpenTelemetry and Grafana)
+
+Off by default. When it is on, `import`, `serve` and `mcp` send traces, metrics and logs with
+[OpenTelemetry](https://opentelemetry.io), and a local Grafana shows them
+([ADR 0015](docs/adr/0015-telemetry-with-opentelemetry.md)).
+
+```bash
+docker compose --profile telemetry up -d   # Grafana, Prometheus, Tempo, Loki and a collector, in one container
+# then add this line to .env:
+#   OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
+.venv/bin/animeverse import                # or serve, or mcp: each one now reports
+open http://localhost:3000/d/animeverse    # the AnimeVerse dashboard
+```
+
+- **Traces**: one per API request, MCP tool call and import run, with every SQL statement
+  (without its values) and AniList call inside it.
+- **Metrics**: requests per second, response time (p95) and status codes per route; what the
+  last import did per franchise, how long it took and how AniList answered.
+- **Logs**: every log record, linked to its trace.
+
+Grafana runs only on this computer and lets anyone in as admin, so it is bound to 127.0.0.1.
+Remove the `.env` line to turn telemetry off; `docker compose --profile telemetry down` stops Grafana.
+
 ### Tests and checks
 
 ```bash
@@ -226,6 +249,8 @@ src/animeverse/
   entrypoints/      cli.py (the `animeverse` command; the only place that picks adapters)
                     api/ (the REST API: routes, schemas, Problem Details, local-only security; serves web/dist)
                     mcp/ (the MCP server for AI agents: tools over the same use cases)
+                    telemetry.py (OpenTelemetry: traces, metrics and logs, when turned on)
+telemetry/          the local Grafana's AnimeVerse dashboard
 web/                the web UI (React + TypeScript), built from openapi.yaml
 ```
 

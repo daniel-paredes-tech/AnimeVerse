@@ -1,0 +1,10 @@
+# Grafana provisioning: load the AnimeVerse dashboard when Grafana starts.
+# Mounted into the "telemetry" service by docker-compose.yml.
+apiVersion: 1
+
+providers:
+  - name: AnimeVerse
+    type: file
+    options:
+      path: /otel-lgtm/animeverse-dashboard.json
+      foldersFromFilesStructure: false

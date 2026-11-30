@@ -10,6 +10,8 @@ x-app: &app
     # localhost and the port published on this computer.
     POSTGRES_HOST: db
     POSTGRES_PORT: "5432"
+    # If telemetry is on in .env, send it to the "telemetry" service, not localhost.
+    OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:+http://telemetry:4318}
 
 services:
   db:
@@ -53,5 +55,24 @@ services:
       migrate:
         condition: service_completed_successfully
 
+  # docker compose --profile telemetry up -d   -> Grafana at http://localhost:3000 (ADR 0015)
+  # One container with an OpenTelemetry collector, Prometheus (metrics), Tempo (traces),
+  # Loki (logs) and Grafana, for local use only. The app sends to it when
+  # OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318 is set in .env.
+  telemetry:
+    image: grafana/otel-lgtm:0.41.2
+    profiles: ["telemetry"]
+    restart: unless-stopped
+    ports:
+      # Bound to 127.0.0.1: Grafana here lets anyone in as admin without a password.
+      - "127.0.0.1:3000:3000"  # Grafana
+      - "127.0.0.1:4318:4318"  # OTLP over HTTP: what the app sends to
+    volumes:
+      - telemetry-data:/data
+      # The AnimeVerse dashboard, loaded when Grafana starts.
+      - ./telemetry/dashboards.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/animeverse.yaml:ro
+      - ./telemetry/animeverse-dashboard.json:/otel-lgtm/animeverse-dashboard.json:ro
+
 volumes:
   pgdata:
+  telemetry-data:

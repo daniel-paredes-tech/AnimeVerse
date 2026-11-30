@@ -20,6 +20,7 @@ and the old one is marked "Superseded".
 | [0012](0012-membership-by-relations-and-link-reconciliation.md) | Membership by AniList relations, and link reconciliation | Accepted |
 | [0013](0013-how-a-public-deployment-would-work.md) | How a public deployment would work | Accepted (not built yet) |
 | [0014](0014-mcp-server-for-ai-agents.md) | An MCP server for AI agents | Accepted |
+| [0015](0015-telemetry-with-opentelemetry.md) | Telemetry with OpenTelemetry, seen in a local Grafana | Accepted |
 
 Template for a new one:
 

@@ -35,6 +35,14 @@ class DatabaseSettings:
     connect_timeout: int = 10  # seconds to wait for the database to answer a new connection
 
 
+@dataclass(frozen=True)
+class TelemetrySettings:
+    """Where to send traces, metrics and logs (OpenTelemetry, ADR 0015)."""
+
+    endpoint: str  # an OTLP/HTTP collector, e.g. http://localhost:4318
+    service_name: str = "animeverse"
+
+
 def _require(name: str) -> str:
     value = os.environ.get(name)
     if not value:
@@ -104,3 +112,20 @@ def load_log_level() -> str:
     """The logging level, from LOG_LEVEL (default INFO)."""
     load_dotenv()
     return _choice("LOG_LEVEL", "INFO", LOG_LEVELS)
+
+
+def load_telemetry_settings() -> TelemetrySettings | None:
+    """The telemetry settings, or None when telemetry is off (the default).
+
+    It is on only when OTEL_EXPORTER_OTLP_ENDPOINT is set: the standard
+    OpenTelemetry variable for where the collector listens (OTLP over HTTP).
+    OTEL_SERVICE_NAME (default "animeverse") names the service in the traces.
+    """
+    load_dotenv()
+    endpoint = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "").strip().rstrip("/")
+    if not endpoint:
+        return None
+    if not endpoint.startswith(("http://", "https://")):
+        raise ConfigError(f"OTEL_EXPORTER_OTLP_ENDPOINT must start with http:// or https://, got {endpoint!r}.")
+    service_name = os.environ.get("OTEL_SERVICE_NAME", "").strip() or "animeverse"
+    return TelemetrySettings(endpoint=endpoint, service_name=service_name)

@@ -24,6 +24,8 @@ def env(monkeypatch):
         "LOG_LEVEL",
         "OPENAPI_PATH",
         "WEB_DIST_DIR",
+        "OTEL_EXPORTER_OTLP_ENDPOINT",
+        "OTEL_SERVICE_NAME",
     ]:
         monkeypatch.delenv(name, raising=False)
     for name, value in VALID_ENV.items():
@@ -108,3 +110,25 @@ def test_web_dist_is_used_only_once_built(env, tmp_path):
     (tmp_path / "dist").mkdir()
     (tmp_path / "dist" / "index.html").write_text("<!doctype html>")
     assert config.load_web_dist() == tmp_path / "dist"
+
+
+def test_telemetry_is_off_unless_an_endpoint_is_set(env):
+    assert config.load_telemetry_settings() is None
+
+    env.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "   ")
+    assert config.load_telemetry_settings() is None
+
+
+def test_telemetry_settings_are_read(env):
+    env.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "http://localhost:4318/")
+    assert config.load_telemetry_settings() == config.TelemetrySettings("http://localhost:4318", "animeverse")
+
+    env.setenv("OTEL_SERVICE_NAME", "animeverse-dev")
+    assert config.load_telemetry_settings() == config.TelemetrySettings("http://localhost:4318", "animeverse-dev")
+
+
+def test_a_telemetry_endpoint_without_a_scheme_is_refused(env):
+    env.setenv("OTEL_EXPORTER_OTLP_ENDPOINT", "localhost:4318")
+
+    with pytest.raises(config.ConfigError, match="OTEL_EXPORTER_OTLP_ENDPOINT"):
+        config.load_telemetry_settings()
