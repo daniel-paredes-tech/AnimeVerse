@@ -125,6 +125,12 @@ npx @redocly/cli lint openapi.yaml    # lint the contract (needs Node.js)
 ### Tests and checks
 
 ```bash
+scripts/check-all.sh                  # every check below that CI runs, with a summary; run it before each commit
+```
+
+Or one at a time:
+
+```bash
 .venv/bin/python -m pytest            # every test, including the API contract tests; the database must be running
 .venv/bin/python -m pytest -m live    # optional: one test against the real AniList API
 .venv/bin/ruff check . && .venv/bin/ruff format --check .   # lint and formatting
@@ -134,7 +140,7 @@ cd web && npm run gen:api && npm run typecheck && npm test && npm run build   # 
 ```
 
 GitHub Actions runs all of them on every push, on Python 3.11 and 3.14, and builds the container image.
-Every version is pinned exactly; Dependabot (`.github/dependabot.yml`) opens weekly pull requests to update them, and CI checks each one.
+Every version is pinned exactly; Dependabot (`.github/dependabot.yml`) opens weekly pull requests to update them, and CI checks each one. They are reapplied as my own commits, following [docs/dependency-updates.md](docs/dependency-updates.md).
 
 - **Unit tests** check the import logic with in-memory fakes: no network, no database.
 - **Contract tests** run the same checks against the in-memory store and the real PostgreSQL store, which proves the fake behaves like the real thing.
