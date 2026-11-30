@@ -3,11 +3,14 @@
 The reader is a language model, so the views are compact. A search result is a
 summary (no synopsis, no dates), and get_anime gives the full detail of one anime.
 Every view is a TypedDict, so the MCP SDK publishes its JSON Schema as the tool's
-output schema and the client knows the shape before calling.
+output schema and the client knows the shape before calling. It comes from
+typing_extensions, not typing: Pydantic (which builds the schema) refuses
+typing.TypedDict on Python < 3.12.
 """
 
 from datetime import date, datetime
-from typing import TypedDict
+
+from typing_extensions import TypedDict
 
 from animeverse.application.ports import CatalogAnime, FranchiseCount, StoredWatchlistEntry
 
