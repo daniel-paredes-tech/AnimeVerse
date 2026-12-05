@@ -26,7 +26,7 @@ dependencies = [
     "opentelemetry-instrumentation-fastapi==0.66b2",  # contrib packages are versioned 0.x "b" on purpose
     "opentelemetry-instrumentation-httpx==0.66b2",
     "opentelemetry-instrumentation-psycopg==0.66b2",
-    "opentelemetry-instrumentation-logging==0.66b2",  # sends log records, with trace ids
+    "opentelemetry-instrumentation-logging==0.66b3",  # sends log records, with trace ids
 ]
 
 [project.optional-dependencies]
