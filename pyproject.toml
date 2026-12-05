@@ -10,19 +10,19 @@ readme = "README.md"
 requires-python = ">=3.11"
 # Exact versions, so the project installs the same way on every machine.
 dependencies = [
-    "httpx==0.28.1",          # HTTP client for the AniList API
+    "httpx==0.29.0",          # HTTP client for the AniList API
     "psycopg[binary]==3.3.9", # PostgreSQL driver; [binary] bundles the client library
     "python-dotenv==1.2.4",   # reads settings from .env
     "alembic==1.20.1",        # numbered, versioned database migrations
     "sqlalchemy==2.1.9",      # required by Alembic; the application itself writes plain SQL
     "fastapi==0.165.0",       # the REST API (ADR 0009); brings Starlette and Pydantic
-    "uvicorn==0.54.0",        # the server that runs the API
+    "uvicorn==0.55.0",        # the server that runs the API
     "mcp==2.3.0",             # the MCP server for AI agents (ADR 0014); the official Python SDK
     "typing-extensions==4.16.0",  # TypedDict that Pydantic accepts on Python < 3.12 (the MCP tools' output)
     # Telemetry (ADR 0015): OpenTelemetry's SDK, its OTLP/HTTP exporter, and the
     # instrumentations of the three libraries we use. Off unless OTEL_EXPORTER_OTLP_ENDPOINT is set.
-    "opentelemetry-sdk==1.45.2",
-    "opentelemetry-exporter-otlp-proto-http==1.45.2",
+    "opentelemetry-sdk==1.45.3",
+    "opentelemetry-exporter-otlp-proto-http==1.45.3",
     "opentelemetry-instrumentation-fastapi==0.66b2",  # contrib packages are versioned 0.x "b" on purpose
     "opentelemetry-instrumentation-httpx==0.66b2",
     "opentelemetry-instrumentation-psycopg==0.66b2",
@@ -35,7 +35,7 @@ dev = [
     "ruff==0.17.6",   # linter and formatter
     "mypy==2.4.1",    # type checker: makes the Protocol contracts between layers real
     "import-linter==2.17",  # enforces which layer may import which
-    "schemathesis==4.34.2", # tests the API against openapi.yaml (ADR 0010)
+    "schemathesis==4.34.4", # tests the API against openapi.yaml (ADR 0010)
 ]
 
 [project.scripts]
