@@ -24,7 +24,7 @@ dependencies = [
     "opentelemetry-sdk==1.45.2",
     "opentelemetry-exporter-otlp-proto-http==1.45.2",
     "opentelemetry-instrumentation-fastapi==0.66b2",  # contrib packages are versioned 0.x "b" on purpose
-    "opentelemetry-instrumentation-httpx==0.66b2",
+    "opentelemetry-instrumentation-httpx==0.66b3",
     "opentelemetry-instrumentation-psycopg==0.66b2",
     "opentelemetry-instrumentation-logging==0.66b2",  # sends log records, with trace ids
 ]
